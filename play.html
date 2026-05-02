@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chess Betting</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/play.css') }}">
+  <style>
+
+  </style>
+</head>
+
+<body>
+  <section class="panel">
+    <h1>AI vs AI Chess</h1>
+    <p>Click legal target squares on one or more boards, then place the same bet amount on all selected boards.</p>
+
+    <label>Replicate API Token</label>
+
+    <label>White model ID</label>
+    <select class="model-white">
+      <option value="openai/gpt-3.5-turbo">◎ ChatGPT 3.5 Turbo</option>
+      <option value="openai/gpt-4">◎ ChatGPT 4</option>
+      <option value="openai/gpt-4o">◎ ChatGPT 4o</option>
+      <option value="openai/gpt-4o-mini">◎ ChatGPT 4o Mini</option>
+      <option value="google/gemini-1.5-flash">✦ Gemini 1.5 Flash</option>
+      <option value="google/gemini-1.5-pro">✦ Gemini 1.5 Pro</option>
+      <option value="google/gemini-2.0-flash">✦ Gemini 2.0 Flash</option>
+      <option value="anthropic/claude-3-haiku">✺ Claude 3 Haiku</option>
+      <option value="anthropic/claude-3-sonnet">✺ Claude 3 Sonnet</option>
+      <option value="anthropic/claude-3-opus">✺ Claude 3 Opus</option>
+      <option value="anthropic/claude-3.5-sonnet">✺ Claude 3.5 Sonnet</option>
+      <option value="meta/meta-llama-3-8b-instruct">🦙 Llama 3 8B Instruct</option>
+      <option value="meta/meta-llama-3-70b-instruct" selected>🦙 Llama 3 70B Instruct</option>
+      <option value="meta/meta-llama-3.1-8b-instruct">🦙 Llama 3.1 8B</option>
+      <option value="meta/meta-llama-3.1-405b-instruct">🦙 Llama 3.1 405B</option>
+      <option value="mistralai/mistral-7b-instruct-v0.2">🌪 Mistral 7B v0.2</option>
+      <option value="mistralai/mixtral-8x7b-instruct">🌪 Mixtral 8x7B</option>
+      <option value="mistralai/mistral-large">🌪 Mistral Large</option>
+    </select>
+
+    <label>Black model ID</label>
+    <select class="model-black">
+      <option value="openai/gpt-3.5-turbo">◎ ChatGPT 3.5 Turbo</option>
+      <option value="openai/gpt-4">◎ ChatGPT 4</option>
+      <option value="openai/gpt-4o">◎ ChatGPT 4o</option>
+      <option value="openai/gpt-4o-mini">◎ ChatGPT 4o Mini</option>
+      <option value="google/gemini-1.5-flash">✦ Gemini 1.5 Flash</option>
+      <option value="google/gemini-1.5-pro">✦ Gemini 1.5 Pro</option>
+      <option value="google/gemini-2.0-flash">✦ Gemini 2.0 Flash</option>
+      <option value="anthropic/claude-3-haiku">✺ Claude 3 Haiku</option>
+      <option value="anthropic/claude-3-sonnet" selected>✺ Claude 3 Sonnet</option>
+      <option value="anthropic/claude-3-opus">✺ Claude 3 Opus</option>
+      <option value="anthropic/claude-3.5-sonnet">✺ Claude 3.5 Sonnet</option>
+      <option value="meta/meta-llama-3-8b-instruct">🦙 Llama 3 8B Instruct</option>
+      <option value="meta/meta-llama-3-70b-instruct">🦙 Llama 3 70B Instruct</option>
+      <option value="meta/meta-llama-3.1-8b-instruct">🦙 Llama 3.1 8B</option>
+      <option value="meta/meta-llama-3.1-405b-instruct">🦙 Llama 3.1 405B</option>
+      <option value="mistralai/mistral-7b-instruct-v0.2">🌪 Mistral 7B v0.2</option>
+      <option value="mistralai/mixtral-8x7b-instruct">🌪 Mixtral 8x7B</option>
+      <option value="mistralai/mistral-large">🌪 Mistral Large</option>
+    </select>
+
+    <div class="row">
+      <button class="btn-start">Start game</button>
+      <button class="btn-stop" disabled>Stop game</button>
+    </div>
+    <div class="row">
+      <button class="btn-reset">Reset game</button>
+    </div>
+
+    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ccc;">
+
+    <h3>Place Your Bet</h3>
+    <label>Target Squares</label>
+    <div class="bet-selection-summary">No board selected.</div>
+
+    <label>Bet Amount</label>
+    <input class="bet-amount" type="number" min="1" value="5" />
+    <button class="btn-bet">Place Bet</button>
+    <div class="status-bet">Balance: 100</div>
+
+    <h2>Account Recharge</h2>
+    <input type="number" class="amount" placeholder="Enter Amount">
+    <button class="btn-pay">Recharge</button>
+  </section>
+
+  <section>
+    <div class="panel">
+      <div class="round-panel">
+        <div class="board-timer">00:00:30</div>
+        <div class="status">Waiting to start.</div>
+      </div>
+      <div class="board-layout">
+        <div class="board-column">
+          <div class="board-card" data-board-id="0">
+            <div class="board-header">
+              <span class="board-title">Board 1</span>
+              <span class="board-state">White to move.</span>
+            </div>
+            <div class="board"></div>
+            <div class="board-result">&nbsp;</div>
+          </div>
+          <div class="board-card" data-board-id="1">
+            <div class="board-header">
+              <span class="board-title">Board 2</span>
+              <span class="board-state">White to move.</span>
+            </div>
+            <div class="board"></div>
+            <div class="board-result">&nbsp;</div>
+          </div>
+        </div>
+        <div class="board-card board-center" data-board-id="2">
+          <div class="board-header">
+            <span class="board-title">Board 3</span>
+            <span class="board-state">White to move.</span>
+          </div>
+          <div class="board"></div>
+          <div class="board-result">&nbsp;</div>
+        </div>
+        <div class="board-column">
+          <div class="board-card" data-board-id="3">
+            <div class="board-header">
+              <span class="board-title">Board 4</span>
+              <span class="board-state">White to move.</span>
+            </div>
+            <div class="board"></div>
+            <div class="board-result">&nbsp;</div>
+          </div>
+          <div class="board-card" data-board-id="4">
+            <div class="board-header">
+              <span class="board-title">Board 5</span>
+              <span class="board-state">White to move.</span>
+            </div>
+            <div class="board"></div>
+            <div class="board-result">&nbsp;</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://js.stripe.com/v3/"></script>
+
+  <script>
+    $(document).ready(function () {
+      const replicateProxy = "https://itp-ima-replicate-proxy.web.app/api/create_n_get";
+      const BOARD_COUNT = 5;
+      const ROUND_SECONDS = 30;
+      const $boardCards = $('.board-card');
+      const $status = $('.status');
+      const $betAmount = $('.bet-amount');
+      const $betStatus = $('.status-bet');
+      const $betSelectionSummary = $('.bet-selection-summary');
+      const $token = $('.token');
+      const $whiteModel = $('.model-white');
+      const $blackModel = $('.model-black');
+      const $btnStart = $('.btn-start');
+      const $btnStop = $('.btn-stop');
+      const $btnReset = $('.btn-reset');
+      const $btnBet = $('.btn-bet');
+      const $btnPay = $('.btn-pay');
+      const $timer = $('.board-timer');
+      let balance = 100;
+      let autoRunning = false;
+      let roundInProgress = false;
+      let countdownInterval = null;
+      let countdown = ROUND_SECONDS;
+      const pieceMap = {
+        p: '♟',
+        r: '♜',
+        n: '♞',
+        b: '♝',
+        q: '♛',
+        k: '♚',
+        P: '♙',
+        R: '♖',
+        N: '♘',
+        B: '♗',
+        Q: '♕',
+        K: '♔',
+      };
+      const boardStates = Array.from({
+        length: BOARD_COUNT
+      }, (_, index) => ({
+        id: index,
+        chess: new Chess(),
+        selectedTarget: null,
+        bet: null,
+        lastResult: '',
+        pendingMovePromise: null,
+        pendingMoveData: null,
+      }));
+
+      function getBoardStateText(chess) {
+        if (chess.in_checkmate()) {
+          return `Checkmate! ${chess.turn() === 'w' ? 'Black' : 'White'} wins.`;
+        }
+        if (chess.in_draw()) {
+          return 'Draw.';
+        }
+        return `${chess.turn() === 'w' ? 'White' : 'Black'} to move.`;
+      }
+
+      function formatTime(seconds) {
+        return `00:00:${String(seconds).padStart(2, '0')}`;
+      }
+
+      function hashString(text) {
+        let hash = 0;
+        for (let i = 0; i < text.length; i++) {
+          hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+        }
+        return hash;
+      }
+
+      function getMoveProbabilities(chessInstance) {
+        const legalMoves = chessInstance.moves({
+          verbose: true
+        });
+        const destinationScores = {};
+        legalMoves.forEach((move, index) => {
+          const seed = hashString(`${chessInstance.fen()}|${move.from}${move.to}|${index}`);
+          const score = 10 + (seed % 91);
+          destinationScores[move.to] = (destinationScores[move.to] || 0) + score;
+        });
+        const entries = Object.entries(destinationScores);
+        const totalScore = entries.reduce((sum, [, score]) => sum + score, 0);
+        if (!totalScore) return {};
+        const parts = entries.map(([square, score]) => {
+          const exact = score / totalScore * 100;
+          const base = Math.floor(exact);
+          return {
+            square,
+            base,
+            fraction: exact - base,
+          };
+        });
+        let remaining = 100 - parts.reduce((sum, part) => sum + part.base, 0);
+        parts.sort((a, b) => b.fraction - a.fraction || a.square.localeCompare(b.square));
+        for (let i = 0; i < parts.length && remaining > 0; i += 1) {
+          parts[i].base += 1;
+          remaining -= 1;
+        }
+        return parts.reduce((result, part) => {
+          if (part.base > 0) {
+            result[part.square] = part.base;
+          }
+          return result;
+        }, {});
+      }
+
+      function getBoardCard(boardId) {
+        return $boardCards.filter(`[data-board-id="${boardId}"]`);
+      }
+
+      function renderBoard(boardState) {
+        const $card = getBoardCard(boardState.id);
+        const $board = $card.find('.board');
+        const boardData = boardState.chess.board();
+        const moveProbabilities = getMoveProbabilities(boardState.chess);
+        let squaresHtml = '';
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const piece = boardData[row][col];
+            const isLight = (row + col) % 2 === 0;
+            const pieceChar = piece ?
+              pieceMap[piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase()] :
+              '';
+            const pieceClass = piece ? (piece.color === 'w' ? 'piece-white' : 'piece-black') : '';
+            const squareId = String.fromCharCode(97 + col) + (8 - row);
+            const isSelected = boardState.selectedTarget === squareId ? 'selected' : '';
+            const isBetTarget = boardState.bet && boardState.bet.target === squareId ? 'bet-target' : '';
+            const probabilityBadge = moveProbabilities[squareId] ?
+              `<span class="square-probability">${moveProbabilities[squareId]}%</span>` :
+              '';
+            squaresHtml +=
+              `<div class="square ${isLight ? 'light' : 'dark'} ${pieceClass} ${isSelected} ${isBetTarget}" data-board-id="${boardState.id}" data-square="${squareId}">${pieceChar}${probabilityBadge}</div>`;
+          }
+        }
+        $board.html(squaresHtml);
+        $board.toggleClass('board-disabled', roundInProgress);
+        $card.find('.board-state').text(getBoardStateText(boardState.chess));
+        $card.find('.board-result').text(boardState.lastResult || '');
+        $card.toggleClass('board-finished', boardState.chess.game_over());
+      }
+
+      function renderAllBoards() {
+        boardStates.forEach(renderBoard);
+      }
+
+      function updateTimerDisplay() {
+        $timer.text(formatTime(countdown));
+      }
+
+      function updateBetSelectionSummary() {
+        const selections = boardStates
+          .filter(boardState => boardState.selectedTarget)
+          .map(boardState => `Board ${boardState.id + 1}: ${boardState.selectedTarget}`);
+        $betSelectionSummary.text(selections.length ? selections.join(' | ') : 'No board selected.');
+      }
+
+      function updateBalance() {
+        const activeBets = boardStates
+          .filter(boardState => boardState.bet)
+          .map(boardState => `Board ${boardState.id + 1} ${boardState.bet.target} (${boardState.bet.amount})`);
+        let text = `Balance: ${balance}`;
+        if (activeBets.length) {
+          text += ` | Active bets: ${activeBets.join(' | ')}`;
+        }
+        $betStatus.text(text);
+        updateBetSelectionSummary();
+      }
+
+      function stopCountdown(resetValue = true) {
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+        if (resetValue) {
+          countdown = ROUND_SECONDS;
+          updateTimerDisplay();
+        }
+      }
+
+      function setControlsState() {
+        $btnStart.prop('disabled', autoRunning || roundInProgress);
+        $btnStop.prop('disabled', !autoRunning || roundInProgress);
+        $btnReset.prop('disabled', autoRunning || roundInProgress);
+        $btnBet.prop('disabled', roundInProgress);
+        if (autoRunning) {
+          $btnStart.text('Game running');
+        } else {
+          $btnStart.text('Start game');
+        }
+      }
+      async function askForMove(modelId, prompt, authToken) {
+        const response = await fetch(replicateProxy, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': authToken ? 'Bearer ' + authToken : '',
+          },
+          body: JSON.stringify({
+            model: modelId,
+            input: {
+              prompt,
+            },
+          }),
+        });
+        const prediction = await response.json();
+        return prediction.output || prediction.result || prediction.data || prediction;
+      }
+      async function getBalanceByEmail() {
+        try {
+          const response = await fetch('/get_balance', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: sessionStorage.getItem('email'),
+            }),
+          });
+          const result = await response.json();
+          if (result.code === 200) {
+            balance = result.balance;
+            updateBalance();
+          }
+        } catch (error) {
+          console.error('请求失败：', error);
+        }
+      }
+
+      function extractMoveFromOutput(outputText, chessInstance) {
+        if (!outputText) return null;
+        const text = Array.isArray(outputText) ? outputText.join(' ') : String(outputText);
+        const uciMatch = text.match(/[a-h][1-8][a-h][1-8][qrbn]?/i);
+        if (uciMatch) return uciMatch[0].toLowerCase();
+        const legal = chessInstance.moves();
+        return legal.find(move => text.toLowerCase().includes(move.toLowerCase())) || null;
+      }
+
+      function applyMove(chessInstance, moveStr) {
+        if (!moveStr) return null;
+        const legal = chessInstance.moves({
+          verbose: true
+        });
+        const uci = moveStr.toLowerCase().trim();
+        if (uci.length >= 4) {
+          const from = uci.slice(0, 2);
+          const to = uci.slice(2, 4);
+          const promotion = uci.slice(4, 5) || undefined;
+          const match = legal.find(move => move.from === from && move.to === to && (!promotion || move.promotion ===
+            promotion));
+          if (match) {
+            return chessInstance.move({
+              from: match.from,
+              to: match.to,
+              promotion: match.promotion,
+            });
+          }
+        }
+        const sanMatch = legal.find(move => move.san.toLowerCase() === moveStr.toLowerCase());
+        if (sanMatch) {
+          return chessInstance.move(sanMatch.san);
+        }
+        return null;
+      }
+      async function getAIMove(chessInstance, modelId) {
+        const legalMoves = chessInstance.moves({
+          verbose: true
+        });
+        const legalUci = legalMoves.map(move => move.from + move.to + (move.promotion || '')).join(' ');
+        const prompt =
+          `You are a chess engine. Respond with ONE move in UCI format only.\nFEN: ${chessInstance.fen()}\nLegal moves: ${legalUci}`;
+        if (!modelId) {
+          return {
+            move: null,
+            raw: 'No model id provided.',
+          };
+        }
+        try {
+          const raw = await askForMove(modelId, prompt, $token.val().trim());
+          const move = extractMoveFromOutput(raw, chessInstance);
+          return {
+            move,
+            raw
+          };
+        } catch (error) {
+          return {
+            move: null,
+            raw: String(error),
+          };
+        }
+      }
+
+      function primeBoardMove(boardState) {
+        if (boardState.chess.game_over()) {
+          boardState.pendingMovePromise = null;
+          boardState.pendingMoveData = null;
+          boardState.pendingRequestKey = null;
+          return Promise.resolve(null);
+        }
+        const requestKey = `${boardState.chess.fen()}|${boardState.chess.turn()}`;
+        if (boardState.pendingMoveData && boardState.pendingMoveData.requestKey === requestKey) {
+          return Promise.resolve(boardState.pendingMoveData);
+        }
+        if (boardState.pendingMovePromise && boardState.pendingRequestKey === requestKey) {
+          return boardState.pendingMovePromise;
+        }
+        const modelId = boardState.chess.turn() === 'w' ? $whiteModel.val().trim() : $blackModel.val().trim();
+        boardState.pendingRequestKey = requestKey;
+        boardState.pendingMovePromise = getAIMove(boardState.chess, modelId)
+          .then(result => {
+            if (boardState.pendingRequestKey !== requestKey) {
+              return null;
+            }
+            boardState.pendingMoveData = {
+              requestKey,
+              result,
+            };
+            return boardState.pendingMoveData;
+          })
+          .catch(error => {
+            if (boardState.pendingRequestKey !== requestKey) {
+              return null;
+            }
+            boardState.pendingMoveData = {
+              requestKey,
+              result: {
+                move: null,
+                raw: String(error),
+              },
+            };
+            return boardState.pendingMoveData;
+          })
+          .finally(() => {
+            if (boardState.pendingRequestKey === requestKey) {
+              boardState.pendingMovePromise = null;
+            }
+          });
+        return boardState.pendingMovePromise;
+      }
+
+      function primeMovesForRound() {
+        const activeBoards = boardStates.filter(boardState => !boardState.chess.game_over());
+        if (!activeBoards.length) {
+          return;
+        }
+        $status.text('AI requests sent. Moves will be ready before the timer ends.');
+        activeBoards.forEach(primeBoardMove);
+      }
+
+      function resolveBetForBoard(boardState, actualMove) {
+        if (!boardState.bet) {
+          return null;
+        }
+        const {
+          amount,
+          target
+        } = boardState.bet;
+        const isWin = actualMove && actualMove.to === target;
+        const delta = isWin ? amount : -amount;
+        balance += delta;
+        boardState.bet = null;
+        return {
+          boardId: boardState.id,
+          amount,
+          target,
+          isWin,
+          delta,
+        };
+      }
+
+      function getPreparedMove(boardState) {
+        const requestKey = `${boardState.chess.fen()}|${boardState.chess.turn()}`;
+        if (boardState.pendingMoveData && boardState.pendingMoveData.requestKey === requestKey) {
+          return boardState.pendingMoveData.result.move;
+        }
+        return null;
+      }
+
+      function consumePreparedMove(boardState) {
+        const move = getPreparedMove(boardState);
+        boardState.pendingMovePromise = null;
+        boardState.pendingMoveData = null;
+        boardState.pendingRequestKey = null;
+        return move;
+      }
+
+      function playBoardMove(boardState) {
+        if (boardState.chess.game_over()) {
+          boardState.lastResult = 'Game finished.';
+          return null;
+        }
+        const preparedMove = consumePreparedMove(boardState);
+        let applied = applyMove(boardState.chess, preparedMove);
+        if (!applied) {
+          const legal = boardState.chess.moves({
+            verbose: true
+          });
+          const fallback = legal[Math.floor(Math.random() * legal.length)];
+          applied = fallback ? boardState.chess.move(fallback.san) : null;
+        }
+        const betResult = resolveBetForBoard(boardState, applied);
+        const moveText = applied ? `Last move: ${applied.san}` : 'No move applied.';
+        if (betResult) {
+          boardState.lastResult =
+            `${moveText} | ${betResult.isWin ? `Bet won +${betResult.amount}` : `Bet lost -${betResult.amount}`}`;
+        } else {
+          boardState.lastResult = moveText;
+        }
+        return betResult;
+      }
+
+      function playRound() {
+        if (roundInProgress) {
+          return;
+        }
+        const activeBoards = boardStates.filter(boardState => !boardState.chess.game_over());
+        if (!activeBoards.length) {
+          autoRunning = false;
+          stopCountdown();
+          $status.text('All boards are finished.');
+          setControlsState();
+          return;
+        }
+        roundInProgress = true;
+        setControlsState();
+        $status.text('Round in progress across all boards...');
+        renderAllBoards();
+        const results = activeBoards.map(playBoardMove);
+        renderAllBoards();
+        updateBalance();
+        const summary = results
+          .filter(Boolean)
+          .map(result => `B${result.boardId + 1} ${result.isWin ? '+' : ''}${result.delta}`);
+        const unfinishedBoards = boardStates.filter(boardState => !boardState.chess.game_over()).length;
+        roundInProgress = false;
+        if (!unfinishedBoards) {
+          autoRunning = false;
+          stopCountdown();
+          $status.text(summary.length ? `Round settled: ${summary.join(' | ')}. All boards finished.` :
+            'All boards finished.');
+          setControlsState();
+          return;
+        }
+        if (autoRunning) {
+          $status.text(summary.length ? `Round settled: ${summary.join(' | ')}. Next round countdown started.` :
+            'Round settled. Next round countdown started.');
+          setControlsState();
+          startCountdown();
+        } else {
+          $status.text(summary.length ? `Round settled: ${summary.join(' | ')}` : 'Round settled.');
+          setControlsState();
+        }
+      }
+
+      function startCountdown() {
+        stopCountdown(false);
+        countdown = ROUND_SECONDS;
+        updateTimerDisplay();
+        countdownInterval = setInterval(() => {
+          countdown -= 1;
+          updateTimerDisplay();
+          if (countdown === 15) {
+            primeMovesForRound();
+          }
+          if (countdown <= 0) {
+            stopCountdown(false);
+            countdown = 0;
+            updateTimerDisplay();
+            playRound();
+          }
+        }, 1000);
+      }
+
+      function startAutoPlay() {
+        if (autoRunning || roundInProgress) {
+          return;
+        }
+        autoRunning = true;
+        $status.text('Countdown started.moves will apply at 0.');
+        setControlsState();
+        startCountdown();
+      }
+
+      function stopAutoPlay() {
+        autoRunning = false;
+        stopCountdown();
+        boardStates.forEach(boardState => {
+          boardState.pendingMovePromise = null;
+          boardState.pendingMoveData = null;
+          boardState.pendingRequestKey = null;
+        });
+        $status.text('Game stopped.');
+        setControlsState();
+      }
+
+      function resetGame() {
+        autoRunning = false;
+        roundInProgress = false;
+        stopCountdown();
+        boardStates.forEach(boardState => {
+          boardState.chess.reset();
+          boardState.selectedTarget = null;
+          boardState.bet = null;
+          boardState.lastResult = '';
+          boardState.pendingMovePromise = null;
+          boardState.pendingMoveData = null;
+          boardState.pendingRequestKey = null;
+        });
+        $status.text('Waiting to start.');
+        renderAllBoards();
+        updateBalance();
+        setControlsState();
+      }
+      $('.board-layout').on('click', '.square', function () {
+        if (roundInProgress) {
+          return;
+        }
+        const boardId = Number($(this).data('board-id'));
+        const square = $(this).data('square');
+        const boardState = boardStates[boardId];
+        if (!boardState || boardState.chess.game_over()) {
+          return;
+        }
+        const legalMoves = boardState.chess.moves({
+          verbose: true
+        });
+        const canMoveThere = legalMoves.some(move => move.to === square);
+        if (!canMoveThere) {
+          return;
+        }
+        boardState.selectedTarget = boardState.selectedTarget === square ? null : square;
+        renderBoard(boardState);
+        updateBalance();
+      });
+      $btnBet.on('click', () => {
+        const selectedBoards = boardStates.filter(boardState => boardState.selectedTarget);
+        if (!selectedBoards.length) {
+          alert('Please select at least one legal target square on the boards.');
+          return;
+        }
+        const amount = Number($betAmount.val());
+        if (isNaN(amount) || amount <= 0) {
+          alert('Please enter a valid bet amount.');
+          return;
+        }
+        const selectedBoardIds = new Set(selectedBoards.map(boardState => boardState.id));
+        const existingExposure = boardStates
+          .filter(boardState => boardState.bet && !selectedBoardIds.has(boardState.id))
+          .reduce((sum, boardState) => sum + boardState.bet.amount, 0);
+        const totalExposure = existingExposure + amount * selectedBoards.length;
+        if (totalExposure > balance) {
+          alert('Insufficient balance for the selected boards.');
+          return;
+        }
+        selectedBoards.forEach(boardState => {
+          boardState.bet = {
+            target: boardState.selectedTarget,
+            amount,
+          };
+          boardState.selectedTarget = null;
+          boardState.lastResult = `Bet placed on ${boardState.bet.target} for ${amount}.`;
+        });
+        renderAllBoards();
+        updateBalance();
+        $status.text(`Bet confirmed on ${selectedBoards.length} board${selectedBoards.length > 1 ? 's' : ''}.`);
+      });
+      $btnStart.on('click', startAutoPlay);
+      $btnStop.on('click', stopAutoPlay);
+      $btnReset.on('click', resetGame);
+      const stripe = Stripe(
+        ''
+      );
+      $btnPay.on('click', function () {
+        const amount = $('.amount').val();
+        if (!amount) return alert('Enter amount');
+        fetch('/create-checkout-session', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              user_id: sessionStorage.getItem('email'),
+              amount: amount,
+            }),
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.id) {
+              stripe.redirectToCheckout({
+                sessionId: data.id,
+              });
+            }
+          })
+          .catch(err => console.error(err));
+      });
+      renderAllBoards();
+      updateTimerDisplay();
+      updateBalance();
+      setControlsState();
+      getBalanceByEmail();
+    });
+
+  </script>
+
+</body>
+
+</html>
